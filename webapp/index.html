@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff8f2"><title>Lakwa Food</title><link rel="stylesheet" href="/static/style.css"><script src="https://telegram.org/js/telegram-web-app.js"></script></head>
+<body><div class="app">
+<header class="top"><div><div class="eyebrow">DELIVERING TO</div><button class="location" id="locationBtn">📍 Meerut <span>⌄</span></button></div><div class="avatar">🍽️</div></header>
+<section class="welcome"><div><p class="eyebrow">GOOD FOOD. GOOD MOOD.</p><h1>What's on your<br><em>mind today?</em></h1></div><div class="hero-art">🍔</div></section>
+<label class="search"><span>⌕</span><input id="searchInput" placeholder="Search restaurants or dishes"><button id="searchBtn">Search</button></label>
+<section class="section"><div class="section-head"><h2>Explore</h2><span>Find your craving</span></div><div class="categories"><button data-query="Biryani"><b>🍛</b><span>Biryani</span></button><button data-query="Pizza"><b>🍕</b><span>Pizza</span></button><button data-query="Burger"><b>🍔</b><span>Burger</span></button><button data-query="Dosa"><b>🥞</b><span>Dosa</span></button><button data-query="Chinese"><b>🥡</b><span>Chinese</span></button></div></section>
+<section class="section"><div class="section-head"><h2 id="listTitle">Popular near you</h2><span>Fresh picks</span></div><div id="restaurants" class="restaurant-grid"><div class="loading">Finding tasty places…</div></div></section>
+<section id="menuView" class="section hidden"><div class="section-head"><button id="backBtn" class="back">← Back</button><span id="menuMeta"></span></div><h2 id="menuTitle"></h2><div id="menuItems"></div></section>
+<section id="cartView" class="section hidden"><div class="section-head"><h2>Your cart</h2><button id="closeCart" class="back">Close</button></div><div id="cartItems"></div><div class="cart-total" id="cartTotal"></div><p class="note">Cart preview only. Swiggy checkout/order API is not available in this Lakwa integration.</p></section>
+<nav class="bottom"><button class="active" id="homeTab">⌂<small>Home</small></button><button id="cartTab">🛍️<small>Cart <b id="cartCount">0</b></small></button></nav></div><div id="toast" class="toast"></div><script src="/static/app.js"></script></body></html>
