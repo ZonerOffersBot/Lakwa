@@ -1,0 +1,120 @@
+{
+  "base": "https://www.swiggy.com",
+  "probed_on": "2026-12-26",
+  "probed_from": "server IP (non-India), no login",
+  "min_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Referer": "https://www.swiggy.com/",
+    "Origin": "https://www.swiggy.com"
+  },
+  "endpoints": [
+    {
+      "name": "restaurant_list",
+      "path": "/dapi/restaurants/list/v5?lat={lat}&lng={lng}&page_type=DESKTOP_WEB_LISTING",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~136KB",
+      "note": "26 restaurants for Koramangala. Response has pageOffset.nextOffset for pagination (pass &offset=<nextOffset>)."
+    },
+    {
+      "name": "menu",
+      "path": "/mapi/menu/pl?page-type=REGULAR_MENU&complete-menu=true&lat={lat}&lng={lng}&restaurantId={rid}&submitAction=ENTER",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~496KB",
+      "note": "/dapi/menu/pl gives 403 from server IP; /mapi/menu/pl works. Full menu: categories + itemCards (186 dishes for 375041)."
+    },
+    {
+      "name": "search",
+      "path": "/dapi/restaurants/search/v3?lat={lat}&lng={lng}&str={query}&submitAction=ENTER&trackingId=undefined",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~1.6MB",
+      "note": "50 restaurants for 'biryani'. Use + instead of spaces."
+    },
+    {
+      "name": "search_suggest",
+      "path": "/dapi/restaurants/search/suggest?lat={lat}&lng={lng}&str={query}&trackingId=undefined",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~16KB",
+      "note": "Autocomplete: dishes, restaurants, cuisines."
+    },
+    {
+      "name": "landing",
+      "path": "/dapi/landing/PRE_SEARCH?lat={lat}&lng={lng}",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~12KB",
+      "note": "Pre-search landing widgets (food categories)."
+    },
+    {
+      "name": "restaurant_details_v5",
+      "path": "/dapi/restaurants/details/v5?lat={lat}&lng={lng}&restaurantId={rid}",
+      "method": "GET",
+      "auth": "none",
+      "status": "404",
+      "note": "Path dead on web. Restaurant info comes inside menu/pl response instead."
+    },
+    {
+      "name": "cart",
+      "path": "/dapi/cart",
+      "method": "GET",
+      "auth": "session cookie + usertoken header",
+      "status": "403",
+      "note": "Needs logged-in session. Capture with swiggy_capture.py."
+    },
+    {
+      "name": "coupon",
+      "path": "/dapi/cart/coupon",
+      "method": "GET",
+      "auth": "session",
+      "status": "403",
+      "note": "Needs session."
+    },
+    {
+      "name": "address_list",
+      "path": "/dapi/address/v2/list",
+      "method": "GET",
+      "auth": "session",
+      "status": "404",
+      "note": "Path changed; capture the real one from app traffic (KEEP_BODY includes 'address')."
+    },
+    {
+      "name": "profile",
+      "path": "/dapi/user/profile",
+      "method": "GET",
+      "auth": "session",
+      "status": "404",
+      "note": "Path changed; capture from app traffic."
+    },
+    {
+      "name": "otp_login",
+      "path": "POST (captured)",
+      "method": "POST",
+      "auth": "none (but needs deviceId + session tokens)",
+      "status": "not probed",
+      "note": "Do NOT blast this - Swiggy rate-loops OTP per number/device. Capture the exact request once from app."
+    },
+    {
+      "name": "instamart",
+      "path": "/api/instamart/home?pageType=EXPLORE&lat={lat}&lng={lng}",
+      "method": "GET",
+      "auth": "none",
+      "status": "200 empty",
+      "note": "Returns 0 bytes for this coords; likely needs city set first."
+    }
+  ],
+  "session_keys": {
+    "deviceId": "header `deviceId` - random uuid4 works",
+    "tid": "JWT returned by mapi responses",
+    "sid": "session id returned by mapi responses",
+    "usertoken": "only after OTP login - needed for cart/orders"
+  }
+}
