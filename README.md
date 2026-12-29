@@ -1,6 +1,6 @@
-# Lakwa — Swiggy API + Telegram Mini App
+# Lakwa — Swiggy-powered Telegram Mini App
 
-Lakwa contains the existing Swiggy API client and a standalone Telegram Mini App.
+Lakwa keeps its own Mini App interface while integrating with Swiggy's food platform.
 
 ## Run locally
 
@@ -11,37 +11,48 @@ export WEBAPP_URL="https://YOUR_PUBLIC_HTTPS_DOMAIN/"
 python main.py
 ```
 
-Open your Telegram bot and send `/start`. Tap **Open Swiggy Food**.
+Open your Telegram bot and send `/start`. Tap **Open Lakwa Food**.
 
 ## Render deployment
 
 Create a **Web Service** from this repository and select branch `telegram-mini-app`.
 
-- Runtime: Python
 - Build command: `pip install -r requirements.txt`
 - Start command: `python main.py`
 
-Set these environment variables:
+Environment variables:
 
 | Variable | Value |
 |---|---|
-| `BOT_TOKEN` | Token from BotFather |
+| `BOT_TOKEN` | Private token from BotFather |
 | `WEBAPP_URL` | Public HTTPS URL of this Render service, ending in `/` |
-| `DEFAULT_LAT` | Optional default latitude (defaults to Meerut example coordinates) |
-| `DEFAULT_LNG` | Optional default longitude (defaults to Meerut example coordinates) |
+| `DEFAULT_LAT` | Optional default latitude |
+| `DEFAULT_LNG` | Optional default longitude |
+| `SWIGGY_MCP_URL` | Optional; defaults to `https://mcp.swiggy.com/food` |
 
-After the first deployment, copy the Render HTTPS URL into `WEBAPP_URL` and redeploy. The Telegram Mini App requires HTTPS. Keep a single running instance because the bot uses Telegram long polling.
+## Current Mini App features
 
-## Included Mini App features
-
-- Restaurant listing and search
-- Cuisine shortcuts
-- Restaurant menu browsing
-- Local cart preview and item quantity controls
+- Restaurant listing and search using the existing Swiggy API client
+- Cuisine shortcuts and menu browsing
+- Existing Lakwa UI, styling and local cart preview
 - Device location selection (with browser permission)
 
-## API limitations
+## Swiggy official integration status
 
-The Mini App uses the existing `swiggy_api.py` public GET methods. Cart and coupon endpoints require a valid logged-in Swiggy session and are not connected to this UI. The current API client does not implement OTP login, checkout, payment, or order placement. The cart shown in the Mini App is a local preview only; it does not submit an order.
+The separate `integrations/swiggy_mcp.py` module adds a stateless JSON-RPC transport for the official Swiggy Builders Club Food MCP server. It supports JSON and server-sent-event responses and requires a user-authorized Bearer access token for each call.
 
-Swiggy endpoints are unofficial and may change or block requests. Do not commit bot tokens, session cookies, usertokens, or other credentials.
+The original `swiggy_api.py` and `swiggy_endpoints.json` files are intentionally unchanged.
+
+The following are **not yet enabled**:
+- Per-customer Swiggy OAuth 2.1 + PKCE authorization and callback
+- Secure per-user access/refresh-token storage and refresh rotation
+- Mapping Lakwa UI actions to Swiggy's official restaurant, menu, cart, payment and order tools
+- Live checkout, payment, order placement and tracking
+
+`GET /api/integrations/swiggy/status` reports the current state. It intentionally reports checkout as disabled until the per-user authorization and secure session layer is implemented and tested. Do not store a shared customer token in a global Render environment variable.
+
+Swiggy's current developer quickstart documents MCP over `https://mcp.swiggy.com/food`, OAuth 2.1 with PKCE, and production access/redirect allowlisting. Start with the official docs at https://mcp.swiggy.com/builders/docs/start/developer/ and apply for production access at https://mcp.swiggy.com/builders/access/.
+
+## Security
+
+Never commit bot tokens, Swiggy access/refresh tokens, session cookies, OTPs, or personal data. Never ask customers to share Swiggy passwords or OTPs with Lakwa.
