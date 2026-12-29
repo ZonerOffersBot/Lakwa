@@ -1,0 +1,204 @@
+=====================================================================
+SWIGGY ANDROID 4.105.2 — STATIC ANALYSIS / API MAP
+Extracted from: Swiggy-4.105.2.apk (89 MB)
+Package        : in.swiggy.android
+versionName    : 4.105.2
+versionCode    : 1707
+minSdk / target: 24 / 36
+Method         : apk unzip -> 7x classes.dex -> baksmali -> Retrofit
+                 annotation scan + OkHttp interceptor scan
+=====================================================================
+
+
+1) SERVICE -> HOST MAP
+---------------------------------------------------------------------
+(from in/swiggy/android/dependencyconfig/c.smali)
+
+Main consumer / food API : https://www.swiggy.com
+Order checkout service   : https://chkout.swiggy.com
+User profile service     : https://profile.swiggy.com
+Fulfillment middleware   : https://fulfillment-middleware.swiggy.com
+Instamart storefront     : https://stores.swiggy.com
+Post-order tracking (dash): https://dash.swiggy.com
+Maps / geo               : https://maps.swiggy.com
+POS                      : https://pos.swiggy.com
+Instamax                 : https://instamax.swiggy.com
+Payments                 : https://payments.swiggy.com
+Analytics                : https://analytics.swiggy.com
+TNS                      : https://tns.swiggy.com
+Alt/legacy host          : https://swiggynewapi.com
+Deep links (app open)    : https://app.swiggy.com
+
+
+2) GLOBAL HEADERS
+---------------------------------------------------------------------
+(from in/swiggy/android/network/interceptors/y.smali — main header
+interceptor; helper used = tejas/network/utils/l.p())
+
+User-Agent:       Swiggy-Android
+Content-Type:     application/json; charset=utf-8
+Connection:       keep-alive
+Accept-Encoding:  gzip
+app-version:      <app versionName, e.g. 4.105.2>
+version-code:     <versionCode int, e.g. 1707>
+os-version:       <android.os.Build.VERSION.RELEASE>
+sid:              <server session id, comes from launch response>
+Tid:              <tracing id, per-session>
+deviceId:         <device uuid>
+device:           <build flavor, e.g. swiggy_qa>
+latitude:         <double>
+longitude:        <double>
+current-latitude / current-longitude
+encoded-location-context : signed/encoded location blob (koordinates SDK)
+encoded-loyalty-context  : signed/encoded swiggy-one loyalty blob
+accessibility_enabled
+client-id:        Swiggy-Android   (only sent to checkout host)
+token:            <logged-in user auth token>   <-- THE auth header
+faw-flags:        1354           (AWS WAF SDK flag)
+aws-waf-token:    <AWS WAF SDK token>
+
+
+3) LOGIN / AUTH FLOW  (host: www.swiggy.com)
+---------------------------------------------------------------------
+POST api/v3/app/sms_otp                     {mobile}
+POST api/v3/app/whatsapp_otp                (whatsapp OTP variant)
+POST api/v3/app/request_call_verification   (missed-call verification)
+POST api/v3/app/login/verify                {mobile, otp}
+GET  api/v3/app/login/call_verification_status
+POST api/v3/app/signup                      (new user)
+POST api/v2/app/login_check
+POST api/v1/app/logout
+GET  api/v4/user/profile
+POST api/v3/user/profile
+POST api/v1/user/delete / api/v1/delete/user_check
+
+-> login response returns the user token. Every later request carries
+   it in the plain "token" header (no Bearer scheme, no signature).
+
+
+4) DISCOVERY / HOME
+---------------------------------------------------------------------
+GET  /api/v2/home?lat={lat}&lng={lng}&pageLimit=&pageOffset=&segmentId=
+GET  /api/v1/food?lat=&lng=          (older feed)
+GET  api/v1/json/food                (JSON variant of same feed)
+GET  /api/v1/landing-page/{landing}
+GET  /api/v1/entity/{entityType}/{entityId}
+GET  /api/v1/item_collection/{collection_id}
+GET  /api/v3/collection/restaurant/{collectionId}
+GET  /api/v1/restaurant/brand/{brandId}
+GET  /api/v4/restaurant/otheroutlets/{restaurantId}
+GET  /api/v1/restaurant/{restaurantId}/deal-detail
+GET  /api/v1/widgets , /api/v1/overlays
+
+
+5) MENU / SEARCH
+---------------------------------------------------------------------
+GET  /api/v2/menu/{restaurantId}?lat=&lng=&complete-menu=&group_cart_id=
+GET  /api/v2/dynamicmenu/{restaurantId}      (header: load-full-menu)
+GET  /api/v2/staticmenu/{restaurantId}
+GET  /api/v1/layout-section/{sectionId}
+GET  /api/v1/menu/search
+POST api/v3/search/{tabId}?lat=&lng=         (body: SRPPostableRequest)
+GET  api/v1/instamart/{pageID}
+GET  /api/v1/instamart/product , /preach , /seo-product
+GET  /api/v1/instamart/search-config
+
+
+6) CART
+---------------------------------------------------------------------
+POST api/v2/cart/client/flush
+GET  /api/v2/view?cartType=INSTAMART      (IM cart page)
+GET  /api/v2/view/clear-cart?cartType=INSTAMART
+POST /api/v1/shared_cart , /create , /join , /update , /unlock
+GET  /api/v1/offer , /api/v1/pre-select
+NOTE: food-cart add/update calls are not plain Retrofit paths — they go
+through the generic HTTP(@Url) service that builds URL + params at
+runtime from the cart model (see tejas/payment/b.smali method m, and
+in/swiggy/android/payment/utility/placeorder/*).
+
+
+7) ORDER
+---------------------------------------------------------------------
+POST api/v2/order/confirm?order_id={id}&retry_attempt={n}
+     -> final "place/confirm order" call used by the payment flow
+GET  /api/v1/order/history
+GET  api/v1/account/orders , api/v1/order/getSingleOrder
+POST /api/v4/order/edit
+GET  /v3/order/address-update-eligible
+GET  /v3/order/receiver-update-eligible
+POST api/v1/order-job/{order_id}/refund
+POST api/v2/ratings/create , api/v1/ratings/order
+
+
+8) POST-ORDER TRACKING (host: dash.swiggy.com)
+---------------------------------------------------------------------
+GET  /api/v1/tracking/orderjob/{id}
+GET  /api/v1/timeline/orderjob/{orderJobID}
+GET  /api/v1/dash/oms/order-job/{orderjob}/status
+GET  /api/v1/dash/oms/order/{id}/context/ORDER_JOB
+GET  /api/v1/dash/rating
+
+
+9) PAYMENT (host: payments.swiggy.com / chkout.swiggy.com)
+---------------------------------------------------------------------
+GET  api/v1/cards/all
+POST api/v1/cards/juspay
+GET  api/v1/user/paytmwallet/check_balance
+GET  api/payment/phonepe/v1/getUserProfile
+POST payment/presentation/api/juspaywallets/v2/getCustomerAuthToken
+POST payment/presentation/api/v1/upi/delete
+GET  /payment/presentation/v1/billtocompany/balance
+POST /api/v1/payment/presentation/client/callback/confirmTransaction
+Juspay + PayU + PhonePe + Mobikwik + Simpl + LazyPay SDKs are embedded.
+
+
+10) ADDRESS
+---------------------------------------------------------------------
+GET  addresses/v1/all?client_id=android-consumer-app
+GET  addresses/defaulting/v1/all?clientId=android-consumer-app
+POST addresses/v1 , addresses/event/v1
+GET  /place/autocomplete , /directions (maps.swiggy.com)
+
+
+11) THIRD-PARTY-BLOCKING SECURITY LAYERS (found in the same APK)
+---------------------------------------------------------------------
+a) Certificate pinning — OkHttp CertificatePinner, 14 references.
+   Active pins (tejas/network/retrofit/di/i.smali):
+     *.swiggy.com              sha256/RQeZkB42znUfsDIIFWIRiYEcKl7nHwNFwWCrnMMJbVc=
+     disc-akamai.swiggy.com    sha256/fzJTCdDbhHg7Ss3jsGVcD8t1Coh2rleiXakuTe1SqXw=
+     (plus 4 more pins for disc-akamai-2/3)
+
+b) AWS WAF Mobile SDK — wrapped in
+   network/interceptors/c.smali ("awsWafHandler", "faw-flags": "1354",
+   "aws-waf-token"). Challenge host: b67f7794189c.edge.sdk.awswaf.com
+   -> plain curl requests to www.swiggy.com get challenged/blocked
+      without a token minted by the SDK.
+
+c) Play Integrity API (IntegrityManager, 9 refs) — device attestation.
+
+d) Root / Xposed / Frida detection (isRooted 12 refs, xposed 23, frida 2).
+
+e) Tokens at rest in EncryptedSharedPreferences.
+
+f) encoded-location-context / encoded-loyalty-context — signed blobs
+   produced by the koordinates SDK; server rejects requests without them
+   on cart/order paths.
+
+g) Protobuf build variants (/json/... and /proto/... pairs) with an
+   obfuscated proto converter — response schemas per endpoint are not
+   plain JSON everywhere.
+
+
+12) BOTTOM LINE FOR A THIRD-PARTY APP
+---------------------------------------------------------------------
+- Read endpoints (home/menu/search) are the real Swiggy consumer API.
+- They are NOT anonymous: they need a live AWS WAF token + sid/Tid plus
+  the signed location context. That is why "Swiggy API connected" bots
+  in the wild are either scraping the website or stealing accounts.
+- Order placement has no public/partner-free route. api/v2/order/confirm
+  requires a logged-in user token from a phone OTP, a server-created
+  order_id, and payment authorisation — automating it for someone else's
+  account is account takeover territory and gets the account banned.
+- Legit integration routes: Swiggy Build / partner program (client_id +
+  client_secret, signed agreement) or the deep-link handoff.
+=====================================================================
