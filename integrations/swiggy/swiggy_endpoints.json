@@ -1,0 +1,199 @@
+{
+  "base": "https://www.swiggy.com",
+  "probed_on": "2026-12-26",
+  "probed_from": "server IP (non-India), no login",
+  "min_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Referer": "https://www.swiggy.com/",
+    "Origin": "https://www.swiggy.com"
+  },
+  "endpoints": [
+    {
+      "name": "restaurant_list",
+      "path": "/dapi/restaurants/list/v5?lat={lat}&lng={lng}&page_type=DESKTOP_WEB_LISTING",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~136KB",
+      "note": "26 restaurants for Koramangala. Response has pageOffset.nextOffset for pagination (pass &offset=<nextOffset>)."
+    },
+    {
+      "name": "menu",
+      "path": "/mapi/menu/pl?page-type=REGULAR_MENU&complete-menu=true&lat={lat}&lng={lng}&restaurantId={rid}&submitAction=ENTER",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~496KB",
+      "note": "/dapi/menu/pl gives 403 from server IP; /mapi/menu/pl works. Full menu: categories + itemCards (186 dishes for 375041)."
+    },
+    {
+      "name": "search",
+      "path": "/dapi/restaurants/search/v3?lat={lat}&lng={lng}&str={query}&submitAction=ENTER&trackingId=undefined",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~1.6MB",
+      "note": "50 restaurants for 'biryani'. Use + instead of spaces."
+    },
+    {
+      "name": "search_suggest",
+      "path": "/dapi/restaurants/search/suggest?lat={lat}&lng={lng}&str={query}&trackingId=undefined",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~16KB",
+      "note": "Autocomplete: dishes, restaurants, cuisines."
+    },
+    {
+      "name": "landing",
+      "path": "/dapi/landing/PRE_SEARCH?lat={lat}&lng={lng}",
+      "method": "GET",
+      "auth": "none",
+      "status": "WORKS",
+      "response_size": "~12KB",
+      "note": "Pre-search landing widgets (food categories)."
+    },
+    {
+      "name": "restaurant_details_v5",
+      "path": "/dapi/restaurants/details/v5?lat={lat}&lng={lng}&restaurantId={rid}",
+      "method": "GET",
+      "auth": "none",
+      "status": "404",
+      "note": "Path dead on web. Restaurant info comes inside menu/pl response instead."
+    },
+    {
+      "name": "cart",
+      "path": "/dapi/cart",
+      "method": "GET",
+      "auth": "session cookie + usertoken header",
+      "status": "403",
+      "note": "Needs logged-in session. Capture with swiggy_capture.py."
+    },
+    {
+      "name": "coupon",
+      "path": "/dapi/cart/coupon",
+      "method": "GET",
+      "auth": "session",
+      "status": "403",
+      "note": "Needs session."
+    },
+    {
+      "name": "address_list",
+      "path": "/dapi/address/v2/list",
+      "method": "GET",
+      "auth": "session",
+      "status": "404",
+      "note": "Path changed; capture the real one from app traffic (KEEP_BODY includes 'address')."
+    },
+    {
+      "name": "profile",
+      "path": "/dapi/user/profile",
+      "method": "GET",
+      "auth": "session",
+      "status": "404",
+      "note": "Path changed; capture from app traffic."
+    },
+    {
+      "name": "otp_login",
+      "path": "POST (captured)",
+      "method": "POST",
+      "auth": "none (but needs deviceId + session tokens)",
+      "status": "not probed",
+      "note": "Do NOT blast this - Swiggy rate-loops OTP per number/device. Capture the exact request once from app."
+    }
+  ],
+  "session_keys": {
+    "deviceId": "header `deviceId` - random uuid4 works",
+    "tid": "JWT returned by mapi responses",
+    "sid": "session id returned by mapi responses",
+    "usertoken": "only after OTP login - needed for cart/orders"
+  },
+  "instamart_base": "https://instamart.swiggy.com",
+  "instamart_headers": {
+    "Referer": "https://instamart.swiggy.com/",
+    "Origin": "https://instamart.swiggy.com",
+    "x-channel": "instamart-web",
+    "x-device-id": "{uuid4}",
+    "matcher": "caesar+7( rand5 + Date.now() + rand5 ) - client implements it automatically"
+  },
+  "instamart_endpoints": [
+    {
+      "name": "im_home",
+      "path": "/api/instamart/home/v2?pageType=EXPLORE&lat={lat}&lng={lng}&clientId=INSTAMART-APP",
+      "method": "GET",
+      "status": "WORKS",
+      "size": "~105KB",
+      "note": "Returns cards[] (banners / collection deeplinks) + product carousels with variations[] (price.mrp/offerPrice in {units} rupees, skuId, spinId, quantityDescription). Also sets deviceId/tid/sid/userLocation cookies for later calls."
+    },
+    {
+      "name": "im_footer",
+      "path": "/api/instamart/im-footer?lat={lat}&lng={lng}",
+      "method": "GET",
+      "status": "WORKS",
+      "size": "~15KB",
+      "note": "Static footer links."
+    },
+    {
+      "name": "im_search",
+      "path": "/api/instamart/search/v2?lat={lat}&lng={lng}",
+      "method": "POST",
+      "status": "403 from datacenter IP",
+      "note": "JSON body {query, facets:[], sortAttribute:'', search_results_offset:'', page_type:'INSTAMART_SEARCH_PAGE', is_pre_search_tag:false}. Response is a page of product cards (same variation shape as home). 403 here is IP/location-based - same request shape the web app sends."
+    },
+    {
+      "name": "im_search_mart",
+      "path": "/api/instamart/search/mart/v2?lat={lat}&lng={lng}&isCartPresent=false",
+      "method": "GET",
+      "status": "403 from datacenter IP",
+      "note": "Mart-search variant used by the app."
+    },
+    {
+      "name": "im_suggest",
+      "path": "/api/instamart/search/suggest-items/v2?lat={lat}&lng={lng}&query={q}&page_type=INSTAMART_AUTO_SUGGEST_PAGE",
+      "method": "GET",
+      "status": "403 from datacenter IP",
+      "note": "Autocomplete for instamart search."
+    },
+    {
+      "name": "im_category",
+      "path": "/api/instamart/category-listing/v2?lat={lat}&lng={lng}&categoryId={cid}&taxonomyType=L1",
+      "method": "GET",
+      "status": "403 from datacenter IP",
+      "note": "Category listing page. categoryId comes from category links in the home payload."
+    },
+    {
+      "name": "im_collection",
+      "path": "/api/instamart/collection/items?lat={lat}&lng={lng}&collectionId={cid}",
+      "method": "GET",
+      "status": "403 from datacenter IP",
+      "note": "Collection page (collectionId from swiggy://stores/instamart/collection-listing?collectionId=... deeplinks in home)."
+    },
+    {
+      "name": "im_item",
+      "path": "/api/instamart/item/v2/{id}?lat={lat}&lng={lng}",
+      "method": "GET",
+      "status": "403 from datacenter IP",
+      "note": "Single item detail. id = spinId or skuId from a product variation."
+    },
+    {
+      "name": "im_select_location",
+      "path": "/api/instamart/home/select-location/v2",
+      "method": "POST",
+      "status": "200 statusCode 400",
+      "note": "Needs full address payload (not just lat/lng). Not needed: home/v2 accepts lat/lng directly."
+    },
+    {
+      "name": "im_launch",
+      "path": "/api/instamart/launch",
+      "method": "GET",
+      "status": "200 statusCode 401",
+      "note": "Auth-gated config."
+    }
+  ],
+  "instamart_notes": {
+    "block": "Paths im_search/im_category/im_collection/im_item answer 403 (CloudFront custom error page) from this server IP; im_home/im_footer work. Likely geolocation / bot rule on content APIs - run from an Indian/residential IP.",
+    "response_shape": "cards[].card.card -> GridWidget -> gridElements.infoWithStyle.items[] (displayName, brand, inStock, variations[]) ; variation.price = {mrp:{units,nanos}, offerPrice:{units,nanos}, unitLevelPrice, discountValue} ; variation.imageIds[0]",
+    "cookies": "home/v2 sets deviceId, tid, sid, platform=web, subplatform=pwa, userLocation - keep the cookie jar across calls."
+  }
+}
